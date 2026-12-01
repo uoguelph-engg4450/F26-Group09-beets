@@ -91,6 +91,18 @@ def build_query(args: list[str]) -> list[str]:
     return args
 
 
+def check_sort_fields(query_args: list[str], items: Sequence[Item]) -> None:
+    """Raise ``UserError`` for a sort field that none of the tracks has.
+
+    beets accepts any sort field name, so a typo such as ``titel+`` would
+    otherwise number the tracks in an arbitrary order (UC1 E3).
+    """
+    _, sort = parse_query_parts(query_args, Item)
+    for field in sorted(sort.field_names):
+        if not any(field in item for item in items):
+            raise UserError(f"unknown sort field: {field}")
+
+
 def build_numberer(opts: AutonumberCLIOpts) -> TrackNumberer:
     """Take start and total from the command line, else from the config."""
     start = opts.start
@@ -107,9 +119,11 @@ def autonumber_func(
 ) -> None:
     """Run ``beet autonumber [options] QUERY [SORT]``."""
     numberer = build_numberer(opts)
-    items = list(lib.items(build_query(args)))
+    query_args = build_query(args)
+    items = list(lib.items(query_args))
     if not items:
         raise UserError("No matching tracks to number.")
+    check_sort_fields(query_args, items)
 
     ui.print_(f"Numbering {len(items)} tracks.")
     changed = numberer.number(items)
@@ -198,7 +212,9 @@ class AutonumberPlugin(BeetsPlugin):
     def __init__(self) -> None:
         super().__init__()
         # UC5 defaults. total 0 means "leave tracktotal unchanged".
-        self.config.add({"start": 1, "sort": "", "total": 0})
+        # The default sort is set here, not left to beets' global sort_item,
+        # which orders by the old track numbers we are replacing.
+        self.config.add({"start": 1, "sort": "added+", "total": 0})
 
     def commands(self) -> list[ui.Subcommand]:
         return [autonumber_cmd]
