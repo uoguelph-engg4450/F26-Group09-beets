@@ -67,8 +67,8 @@ To configure the plugin, make an ``autonumber:`` section in your configuration
 file. The available options are:
 
 - **start**: Number given to the first track. Default: ``1``.
-- **sort**: Sort term used when the query has none, such as ``added+``.
-  Default: none.
+- **sort**: Sort term used when the query has none, such as ``added+``. Default:
+  none.
 - **total**: Track total to set on every numbered track. ``0`` leaves the track
   total unchanged. Default: ``0``.
 
