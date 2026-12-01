@@ -61,6 +61,7 @@ databases. They share the following configuration options:
     albumtypes
     aura
     autobpm
+    autonumber
     badfiles
     bareasc
     beatport
@@ -186,6 +187,9 @@ Metadata
 
 :doc:`autobpm <autobpm>`
     Use Librosa_ to calculate the BPM from the audio.
+
+:doc:`autonumber <autonumber>`
+    Number tracks in a chosen sort order.
 
 :doc:`bpm <bpm>`
     Measure tempo using keystrokes.

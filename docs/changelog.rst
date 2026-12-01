@@ -9,9 +9,12 @@ below!
 Unreleased
 ----------
 
-..
-    New features
-    ~~~~~~~~~~~~
+New features
+~~~~~~~~~~~~
+
+- :doc:`plugins/autonumber`: New plugin that adds ``beet autonumber``, which
+  sorts the matching tracks and numbers them in that order, with a preview and
+  confirmation before saving. :bug:`3733`
 
 Bug fixes
 ~~~~~~~~~
