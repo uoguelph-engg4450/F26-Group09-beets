@@ -158,6 +158,51 @@ class TestAutonumberCommand(IOMixin, PluginTestHelper):
 
         assert self.numbers() == {"a": 1, "b": 2, "c": 3}
 
+    def test_default_sort_is_date_added(self):
+        """FR3 / UC1 A1: with no sort term and no config, sort by added+.
+
+        The artists are chosen so that beets' global ``sort_item``
+        (``artist+ album+ disc+ track+``) would give a different order.
+        """
+        added_and_artist = {
+            "a": (100, "Zed"),
+            "b": (200, "Yak"),
+            "c": (300, "Xen"),
+        }
+        for item in self.lib.items():
+            item.added, item.artist = added_and_artist[item.title]
+            item.store()
+
+        self.run_command("autonumber", "-y", "-W")
+
+        assert self.numbers() == {"a": 1, "b": 2, "c": 3}
+
+    def test_unknown_sort_field_is_rejected(self):
+        """FR10 / UC1 E3: a misspelled sort field stops with an error."""
+        with pytest.raises(UserError, match="titel"):
+            self.run_command("autonumber", "-y", "-W", "titel+")
+
+        assert self.numbers() == {"a": 0, "b": 0, "c": 0}
+
+    def test_unknown_configured_sort_field_is_rejected(self):
+        """FR10 / UC5 E1: a misspelled autonumber.sort is also rejected."""
+        self.config["autonumber"]["sort"] = "titel+"
+
+        with pytest.raises(UserError, match="titel"):
+            self.run_command("autonumber", "-y", "-W")
+
+        assert self.numbers() == {"a": 0, "b": 0, "c": 0}
+
+    def test_sort_field_on_some_songs_is_accepted(self):
+        """FR2: a flexible field that only some songs have is still valid."""
+        item = self.lib.items("title:b").get()
+        item["mood"] = "happy"
+        item.store()
+
+        self.run_command("autonumber", "-y", "-W", "mood-", "title+")
+
+        assert self.numbers() == {"b": 1, "a": 2, "c": 3}
+
     def test_uses_configured_start(self):
         """UC5: autonumber.start is used when --start is not given."""
         self.config["autonumber"]["start"] = 10
