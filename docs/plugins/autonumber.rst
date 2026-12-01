@@ -38,8 +38,10 @@ Nothing is saved until you answer. Answer ``y`` to save every change, ``n`` to
 cancel, or ``s`` to go through the tracks one by one and choose which to keep.
 Tracks that already have the right number are skipped.
 
-If you leave out the sort term, the ``sort`` option below is used. If that is
-not set either, beets' normal sort order applies.
+If you leave out the sort term, the ``sort`` option below is used, which numbers
+tracks in the order they were added to the library unless you change it. If no
+track has the sort field you give (for example, a typo such as ``titel+``), the
+command stops with an error and nothing is changed.
 
 Command-Line Options
 --------------------
@@ -67,17 +69,17 @@ To configure the plugin, make an ``autonumber:`` section in your configuration
 file. The available options are:
 
 - **start**: Number given to the first track. Default: ``1``.
-- **sort**: Sort term used when the query has none, such as ``added+``. Default:
-  none.
+- **sort**: Sort term used when the query has none, such as ``title+``. Default:
+  ``added+``.
 - **total**: Track total to set on every numbered track. ``0`` leaves the track
   total unchanged. Default: ``0``.
 
-For example, to always number tracks by the date they were added:
+For example, to number tracks by title unless you give another sort term:
 
 .. code-block:: yaml
 
     autonumber:
-        sort: added+
+        sort: title+
 
 Errors
 ------
@@ -85,5 +87,6 @@ Errors
 The command stops without saving anything when:
 
 - no tracks match the query,
+- no matching track has the sort field (usually a typo, such as ``titel+``),
 - the start number or total is 0 or negative, or
 - the total is smaller than the last number that would be given out.
