@@ -1,3 +1,149 @@
+ENGG*4450 Group 9: beets Fork
+=============================
+
+This repository is Group 9's fork of beets, the command-line music library
+manager, for ENGG*4450 at the University of Guelph (Fall 2026). We fixed two
+bugs, in the duplicates and lyrics plugins, and added a new autonumber plugin.
+This section explains how to install, set up, run and test it.
+
+**Note:** the original beets README further down says to install beets with
+``pip install beets``. That installs the official beets release, which does not
+include our changes. Use the steps below instead.
+
+Install
+-------
+
+You need Git and uv_. uv installs beets and everything it needs into a virtual
+environment inside the project folder, and downloads a supported Python (3.10
+to 3.14) if you don't already have one.
+
+Install uv (or see the `uv installation guide`_):
+
+.. code-block:: sh
+
+    # macOS or Linux
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+
+    # Windows (PowerShell)
+    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+Then download this repository and install it:
+
+.. code-block:: sh
+
+    git clone https://github.com/uoguelph-engg4450/F26-Group09-beets.git
+    cd F26-Group09-beets
+    uv sync --extra lyrics
+
+``uv sync`` creates a ``.venv`` folder with this fork of beets (installed in
+editable mode, so it runs the code in this folder), the test and lint tools, and
+the extra packages the lyrics plugin needs. Check that it worked:
+
+.. code-block:: sh
+
+    uv run beet version
+
+Put ``uv run`` in front of every ``beet`` and ``pytest`` command in this README.
+It runs the command inside the virtual environment.
+
+.. _uv: https://docs.astral.sh/uv/
+
+.. _uv installation guide: https://docs.astral.sh/uv/getting-started/installation/
+
+Set Up
+------
+
+beets reads its settings from a ``config.yaml`` file. To see where that file
+goes on your computer, run:
+
+.. code-block:: sh
+
+    uv run beet config -p
+
+Create that file and add the settings below. They keep the test library in its
+own folder and turn on the three plugins we changed:
+
+.. code-block:: yaml
+
+    directory: ~/beets-demo/music
+    library: ~/beets-demo/library.db
+
+    plugins: duplicates lyrics autonumber
+
+    duplicates:
+        tiebreak:
+            items: [lossless, bitrate]
+
+``lossless`` is not a real beets field. It is there on purpose: before our fix,
+this setting made ``beet duplicates`` crash.
+
+Run ``uv run beet version`` again. Its last line should now list the
+autonumber, duplicates and lyrics plugins.
+
+Run beets
+---------
+
+Add some music to the test library. ``-A`` imports the files as they are,
+without looking them up online. beets copies them into the ``directory`` folder
+and leaves the originals alone.
+
+.. code-block:: sh
+
+    uv run beet import -A path/to/some/music
+    uv run beet ls
+
+Then try each change. Replace ``album:Downloads`` and ``artist:Bonobo`` with
+queries that match your own music.
+
+.. code-block:: sh
+
+    # autonumber: preview new track numbers for an album, sorted by title
+    uv run beet autonumber --pretend album:Downloads title+
+
+    # autonumber: number the tracks for real (asks before saving)
+    uv run beet autonumber album:Downloads title+
+
+    # duplicates: list songs that share an artist and title, with format
+    # and bitrate; the higher bitrate copy is listed first
+    uv run beet duplicates -k artist -k title -F -f '$format $bitrate'
+
+    # lyrics: fetch and print lyrics for an artist's songs
+    uv run beet lyrics -p artist:Bonobo
+
+The lyrics fix only matters when a site blocks beets, which can't be triggered
+on demand, so the tests below check it with simulated redirects instead.
+
+Run the Tests
+-------------
+
+These tests run offline and need no music files or configuration. From the
+project folder:
+
+.. code-block:: sh
+
+    # tests for everything we changed
+    uv run pytest test/plugins/test_autonumber.py test/plugins/test_duplicates.py test/plugins/test_lyrics.py
+
+    # only the regression tests for the two bug fixes (2 + 6 = 8 tests)
+    uv run pytest test/plugins/test_duplicates.py -k tiebreak
+    uv run pytest test/plugins/test_lyrics.py -k redirect
+
+    # autonumber tests with a line-by-line coverage report
+    uv run pytest test/plugins/test_autonumber.py --cov=beetsplug.autonumber --cov-report=term-missing
+
+    # the full beets test suite
+    uv run pytest
+
+Some lyrics tests are reported as skipped. That is expected: they contact real
+lyrics websites, so beets only runs them when the environment variable
+``LYRICS_UPDATED`` is ``true``, which its CI sets when the lyrics code changes.
+
+
+Original beets README
+---------------------
+
+Everything below is the README from the upstream beets project, unchanged.
+
 .. image:: https://img.shields.io/pypi/v/beets.svg
     :target: https://pypi.python.org/pypi/beets
 
